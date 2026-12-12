@@ -216,8 +216,7 @@ export function sanitizeInput(raw: Partial<BaziInput> | null | undefined, fallba
   const lng = Number(o.longitude);
   const tz = Number(o.utcOffset);
   return {
-    ...fallback,
-    ...o,
+    name: typeof o.name === 'string' ? o.name.slice(0, 256) : fallback.name,
     calendar,
     year,
     month,
@@ -229,7 +228,7 @@ export function sanitizeInput(raw: Partial<BaziInput> | null | undefined, fallba
     trueSolar: !!o.trueSolar,
     useEot: o.useEot !== false,
     longitude: Number.isFinite(lng) && lng >= -180 && lng <= 180 ? lng : fallback.longitude,
-    cityName: typeof o.cityName === 'string' && o.cityName ? o.cityName : fallback.cityName,
+    cityName: typeof o.cityName === 'string' && o.cityName ? o.cityName.slice(0, 256) : fallback.cityName,
     utcOffset: Number.isFinite(tz) && tz >= -12 && tz <= 14 ? tz : fallback.utcOffset,
     zishiSect: Number(o.zishiSect) === 1 ? 1 : 2,
   };
@@ -279,7 +278,7 @@ export function computeBazi(input: BaziInput, currentYear: number): BaziResult {
 
   const solar = Solar.fromYmdHms(eff.y, eff.m, eff.d, eff.hh, eff.mm, eff.ss);
   const lunar = solar.getLunar();
-  const ec = solar.getLunar().getEightChar();
+  const ec = lunar.getEightChar();
   ec.setSect(input.zishiSect);
 
   const hiddenY = ec.getYearHideGan() as string[];

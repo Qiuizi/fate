@@ -1,105 +1,109 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import type { Region } from '../lib/regions';
 
 type RegionMod = typeof import('../lib/regions');
 
-export default function CityCombo({ name, onChange }: { name: string; onChange: (name: string, lng: number) => void }) {
+interface Props {
+  name: string;
+  onChange: (name: string, lng: number) => void;
+  onPending: (pending: boolean) => void;
+}
+
+export default function CityCombo({ name, onChange, onPending }: Props) {
   const [mod, setMod] = useState<RegionMod | null>(null);
-  const [text, setText] = useState(name);
+  const [failed, setFailed] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-  const ensure = () => {
-    if (!mod) import('../lib/regions').then(setMod).catch(() => {});
-  };
-  useEffect(() => setText(name), [name]);
-  useEffect(() => {
-    if (open) ensure();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, [open]);
+  const [active, setActive] = useState(-1);
+  const listId = useId();
+  const activeId = active >= 0 && open ? listId + '-' + active : undefined;
 
-  const list = useMemo(() => (mod ? mod.searchRegions(q, 80) : []), [mod, q]);
+  useEffect(() => {
+    if (!open || mod) return;
+    let cancelled = false;
+    setFailed(false);
+    void import('../lib/regions').then(m => {
+      if (!cancelled) setMod(m);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [open, mod]);
 
-  const pick = (r: Region) => {
-    onChange(r.display, r.lng);
-    setText(r.display);
+  const list = useMemo(() => mod?.searchRegions(draft || '', 80) || [], [mod, draft]);
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [activeId]);
+
+  function finish(region?: Region) {
+    if (region) onChange(region.display, region.lng);
+    setDraft(null);
+    onPending(false);
     setOpen(false);
-    setQ('');
-  };
+    setActive(-1);
+  }
 
   return (
-    <div className="combo" ref={ref}>
-      <input
-        className="ti"
-        value={text}
-        placeholder="搜索省 / 市 / 区县（如 长安区）"
-        aria-label="出生地点"
-        onFocus={() => {
-          ensure();
-          setOpen(true);
-          setQ('');
-        }}
-        onChange={(e) => {
-          const v = e.target.value;
-          setText(v);
-          setQ(v);
-          setOpen(true);
-          const hit = mod?.regionByName(v.trim());
-          if (hit) onChange(hit.display, hit.lng);
-        }}
-        onBlur={() =>
-          setTimeout(() => {
-            setOpen(false);
-            const c = mod?.regionByName(text.trim());
-            setText(c ? c.display : name);
-          }, 150)
-        }
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            const hit = mod?.regionByName(text.trim()) || list[0];
-            if (hit) pick(hit);
-          } else if (e.key === 'Escape') {
-            setOpen(false);
-          }
-        }}
-      />
-      <span className="unit">地</span>
-      {open && (
-        <div className="combo-regions">
-          <div className="cr-head">
-            {q ? `搜索“${q}”` : '常用城市'} · 共 {mod ? mod.REGION_LIST.length : '…'} 个区县
-          </div>
-          <ul className="combo-list">
-            {!mod ? (
-              <li className="empty">加载地址库…</li>
-            ) : list.length ? (
-              list.map((r) => (
-                <li
-                  key={r.full}
-                  className={r.display === name ? 'on' : ''}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    pick(r);
-                  }}
-                >
+    <>
+      <div className="combo">
+        <input
+          className="ti" type="text" autoComplete="off" maxLength={128}
+          value={draft ?? name} placeholder="搜索省 / 市 / 区县"
+          aria-label="出生地点" role="combobox" aria-expanded={open} aria-controls={open ? listId : undefined}
+          aria-autocomplete="list" aria-activedescendant={activeId}
+          onFocus={e => { setOpen(true); e.currentTarget.select(); }}
+          onClick={() => setOpen(true)}
+          onChange={e => {
+            const value = e.target.value;
+            setDraft(value === name ? null : value);
+            onPending(value !== name);
+            setActive(-1);
+            setOpen(true);
+          }}
+          onBlur={() => {
+            const hit = draft && mod?.regionByName(draft.trim());
+            if (hit) finish(hit);
+            else { setOpen(false); setActive(-1); }
+          }}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              setOpen(true);
+              if (list.length) setActive(i => e.key === 'ArrowDown'
+                ? (i + 1) % list.length : i <= 0 ? list.length - 1 : i - 1);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              const selected = list[active] || (draft?.trim() ? mod?.regionByName(draft.trim()) || list[0] : undefined);
+              if (selected) finish(selected);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              finish();
+            }
+          }}
+        />
+        <span className="unit">地</span>
+        {open && (
+          <div className="combo-regions">
+            <div className="cr-head">{draft ? '选择区县以确认经度' : '常用地区'} · ↑ ↓ 选择，回车确认</div>
+            <ul className="combo-list" id={listId} role="listbox" aria-label="地点候选">
+              {!mod ? (
+                <li className="empty" role="status">{failed ? '地址库载入失败，请重新聚焦重试。' : '加载地址库…'}</li>
+              ) : list.length ? list.map((r, i) => (
+                <li key={r.full} id={listId + '-' + i} role="option" aria-selected={r.display === name}
+                  className={(active === i || (active === -1 && r.display === name)) ? 'on' : ''}
+                  onMouseDown={e => e.preventDefault()} onClick={() => finish(r)}>
                   <span className="rn">{r.county}</span>
                   <span className="rs">{r.sub}</span>
                 </li>
-              ))
-            ) : (
-              <li className="empty">无匹配，试试区/县名</li>
-            )}
-          </ul>
-        </div>
+              )) : <li className="empty" role="status">无匹配，试试区县名。</li>}
+            </ul>
+          </div>
+        )}
+      </div>
+      {draft !== null && (
+        <span className="city-pending" role="status">
+          请从列表确认地点，或 <button type="button" className="ref-link" onClick={() => finish()}>恢复{name}</button>
+        </span>
       )}
-    </div>
+    </>
   );
 }

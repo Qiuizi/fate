@@ -1,3 +1,4 @@
+import { chartUrl } from '../lib/chartUrl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BaziResult } from '../lib/bazi';
@@ -101,31 +102,12 @@ export default function ChartSheet({ result, onEdit, onOpenCompat }: Props) {
   const genderLabel = result.input.gender === 'male' ? '乾造 · 男' : '坤造 · 女';
 
   const copyLink = async () => {
-    const inp = result.input;
-    const p = new URLSearchParams();
-    p.set('y', String(inp.year));
-    p.set('m', String(inp.month));
-    p.set('d', String(inp.day));
-    p.set('h', String(inp.hour));
-    p.set('mi', String(inp.minute));
-    p.set('g', inp.gender);
-    if (inp.calendar === 'lunar') {
-      p.set('cal', 'lunar');
-      if (inp.isLeapMonth) p.set('leap', '1');
-    }
-    if (inp.trueSolar) {
-      p.set('ts', '1');
-      p.set('lng', String(inp.longitude));
-      if (inp.cityName) p.set('city', inp.cityName);
-      p.set('tz', String(inp.utcOffset));
-    }
-    if (inp.zishiSect === 1) p.set('sect', '1');
-    const url = `${location.origin}${location.pathname}?${p.toString()}`;
+    const url = chartUrl(result.input, new URL(location.href));
     try {
       await navigator.clipboard.writeText(url);
-      flash('命盘链接已复制到剪贴板');
+      flash('链接已复制，包含生辰，请谨慎分享');
     } catch {
-      flash('复制失败，可手动复制地址栏链接');
+      flash('无法访问剪贴板，请检查权限后重试');
     }
   };
 
@@ -300,7 +282,7 @@ export default function ChartSheet({ result, onEdit, onOpenCompat }: Props) {
           <button className="btn-ghost showcase-btn" onClick={() => setShowCase(true)}>
             ✦ 展演
           </button>
-          <button className="btn-ghost share-btn" onClick={copyLink}>
+          <button className="btn-ghost share-btn" title="链接包含生辰，启用真太阳时后还包含地点。请仅分享给信任的人。" onClick={copyLink}>
             分享 · 复制链接
           </button>
           <button

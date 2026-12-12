@@ -58,6 +58,8 @@ export default function CompatPage({ a, initialB, onSaveCompat, onBack }: Props)
   const [hour, setHour] = useState(init?.hour ?? fallback.hour);
   const [minute, setMinute] = useState(init?.minute ?? fallback.minute);
   const [isLeapMonth, setIsLeapMonth] = useState(init?.isLeapMonth ?? false);
+  const [cityPending, setCityPending] = useState(false);
+  const [calculationError, setCalculationError] = useState(false);
   const [trueSolar, setTrueSolar] = useState(init?.trueSolar ?? false);
   const [useEot, setUseEot] = useState(init?.useEot ?? true);
   const [longitude, setLongitude] = useState(init?.longitude ?? 116.41);
@@ -118,14 +120,15 @@ export default function CompatPage({ a, initialB, onSaveCompat, onBack }: Props)
     let bb: BaziResult;
     try {
       bb = computeBazi(input, new Date().getFullYear());
-    } catch (e) {
-      console.warn('对方排盘失败', e);
+    } catch {
+      setCalculationError(true);
       return;
     }
+    setCalculationError(false);
     setB(bb);
     const r2 = computeCompat(a, bb);
     setRes(r2);
-    onSaveCompat?.(input, bb.solarText.slice(0, 10), r2.score);
+    if (!override) onSaveCompat?.(input, bb.solarText.slice(0, 10), r2.score);
   };
 
   useEffect(() => {
@@ -278,11 +281,12 @@ export default function CompatPage({ a, initialB, onSaveCompat, onBack }: Props)
           </div>
           <div className="cm-row">
             <label>真太阳时</label>
-            <button className={`switch ${trueSolar ? 'on' : ''}`} onClick={() => setTrueSolar((v) => !v)} aria-label="真太阳时" />
-            <span className="cm-hint">{trueSolar ? '按出生地点校准' : '北京时间（平太阳时）'}</span>
+            <button className={`switch ${trueSolar ? 'on' : ''}`} role="switch" aria-checked={trueSolar} onClick={() => { setCityPending(false); setTrueSolar(v => !v); }} aria-label="真太阳时" />
+            <span className="cm-hint">{trueSolar ? '按出生地点校准' : '按输入的钟表时间'}</span>
             {trueSolar && (
               <>
                 <CityCombo
+                  onPending={setCityPending}
                   name={cityName}
                   onChange={(nm, lng) => {
                     setCityName(nm);
@@ -296,7 +300,8 @@ export default function CompatPage({ a, initialB, onSaveCompat, onBack }: Props)
               </>
             )}
           </div>
-          <button className="btn-primary cm-run" onClick={() => run()}>
+          {calculationError && <p role="alert" className="record-warning">无法合盘，请检查对方日期与农历闰月。</p>}
+          <button disabled={cityPending} className="btn-primary cm-run" onClick={() => run()}>
             开始合盘<span className="arrow">→</span>
           </button>
           <p className="cm-tip">对方默认按北京时间（未启用真太阳时）；合盘为传统命理参考、非确定结论。</p>

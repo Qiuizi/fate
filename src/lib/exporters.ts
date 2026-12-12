@@ -11,6 +11,7 @@ import { buildClassicBook } from './classics';
 function exportFontLink(): string {
   try {
     const href = new URL('fonts/fonts-export.css', document.baseURI).href;
+    if (!/^https?:/i.test(href)) return '';
     return `<link href="${href}" rel="stylesheet">`;
   } catch {
     return '';
@@ -491,7 +492,7 @@ h1{font-weight:600;font-size:clamp(44px,9vw,86px);line-height:1;margin:16px 0 10
 
   <div class="foot">
     <b>计算口径</b>：立春换年 · 节气换月 · 干支纪日 · 真太阳时${
-      r.tst.applied ? `开（${r.input.cityName || '出生地点'}，校正 ${r.tst.deltaMinutes.toFixed(1)} 分）` : '关'
+      r.tst.applied ? `开（${esc(r.input.cityName || '出生地点')}，校正 ${r.tst.deltaMinutes.toFixed(1)} 分）` : '关'
     } · 子时${r.input.zishiSect === 1 ? '23:00' : '00:00'}换日 · 有效时刻 ${r.effective.y}-${String(
     r.effective.m
   ).padStart(2, '0')}-${String(r.effective.d).padStart(2, '0')} ${String(r.effective.hh).padStart(2, '0')}:${String(

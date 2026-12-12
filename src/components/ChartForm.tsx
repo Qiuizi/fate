@@ -98,6 +98,7 @@ function NumField({
 }
 
 export default function ChartForm({ input, setInput, onSubmit }: Props) {
+  const [cityPending, setCityPending] = useState(false);
   const isLunar = input.calendar === 'lunar';
   const [advOpen, setAdvOpen] = useState(false);
   // 用户点过「减 1 小时」后记下结果签名；之后只要日期 / 时间没再改，就显示「已按标准时间调整」
@@ -158,10 +159,10 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
         </div>
         <div className="row-body">
           <div className="seg">
-            <button className={!isLunar ? 'on' : ''} onClick={() => setCalendar('solar')}>
+            <button aria-pressed={!isLunar} className={!isLunar ? 'on' : ''} onClick={() => setCalendar('solar')}>
               公历
             </button>
-            <button className={isLunar ? 'on' : ''} onClick={() => setCalendar('lunar')}>
+            <button aria-pressed={isLunar} className={isLunar ? 'on' : ''} onClick={() => setCalendar('lunar')}>
               农历
             </button>
           </div>
@@ -179,17 +180,17 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
                   const md = lunarMonthDays(input.year, input.month, leap);
                   setInput({ isLeapMonth: leap, day: Math.min(input.day, md) });
                 }}
-                aria-label="闰月"
+                role="switch" aria-checked={!!input.isLeapMonth} aria-label="闰月"
               />
               <small>{leapMonth ? `闰月（本年闰${leapMonth}月）` : '闰月（本年无）'}</small>
             </label>
           )}
           <span className="row-gap" aria-hidden="true" />
           <div className="seg">
-            <button className={input.gender === 'male' ? 'on' : ''} onClick={() => setInput({ gender: 'male' })}>
+            <button aria-pressed={input.gender === 'male'} className={input.gender === 'male' ? 'on' : ''} onClick={() => setInput({ gender: 'male' })}>
               乾造 · 男
             </button>
-            <button className={input.gender === 'female' ? 'on' : ''} onClick={() => setInput({ gender: 'female' })}>
+            <button aria-pressed={input.gender === 'female'} className={input.gender === 'female' ? 'on' : ''} onClick={() => setInput({ gender: 'female' })}>
               坤造 · 女
             </button>
           </div>
@@ -261,6 +262,7 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
             {SHICHEN.map((s) => (
               <button
                 key={s.zhi}
+                aria-pressed={activeShichen === s.zhi}
                 className={`chip ${activeShichen === s.zhi ? 'on' : ''}`}
                 onClick={() => setInput({ hour: midpointHour(s.zhi), minute: 0 })}
                 title={`${s.label} ${s.range}时`}
@@ -282,21 +284,21 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
           <label className="switch-line">
             <button
               className={`switch ${input.trueSolar ? 'on' : ''}`}
-              onClick={() => setInput({ trueSolar: !input.trueSolar })}
-              aria-label="启用真太阳时"
+              onClick={() => { setCityPending(false); setInput({ trueSolar: !input.trueSolar }); }}
+              role="switch" aria-checked={input.trueSolar} aria-label="启用真太阳时"
             />
-            <span>{input.trueSolar ? '按出生地点校准' : '按北京时间（平太阳时）'}</span>
+            <span>{input.trueSolar ? '按出生地点校准' : '按输入的钟表时间'}</span>
           </label>
 
           {input.trueSolar && (
             <>
-              <CityCombo name={input.cityName || ''} onChange={(nm, lng) => setInput({ cityName: nm, longitude: lng })} />
+              <CityCombo onPending={setCityPending} name={input.cityName || ''} onChange={(nm, lng) => setInput({ cityName: nm, longitude: lng })} />
               <label className="switch-line">
                 <button
                   className={`switch ${input.useEot ? 'on' : ''}`}
                   style={{ width: 36, height: 21 }}
                   onClick={() => setInput({ useEot: !input.useEot })}
-                  aria-label="叠加均时差"
+                  role="switch" aria-checked={input.useEot} aria-label="叠加均时差"
                 />
                 <small>均时差</small>
               </label>
@@ -321,7 +323,7 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
           口径 <em>RULES</em>
         </div>
         <div className="row-body" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-          <button className="adv-toggle" onClick={() => setAdvOpen((v) => !v)}>
+          <button className="adv-toggle" aria-expanded={advOpen} onClick={() => setAdvOpen((v) => !v)}>
             <span style={{ transform: advOpen ? 'rotate(90deg)' : 'none', transition: '0.25s', display: 'inline-block' }}>
               ›
             </span>
@@ -332,10 +334,10 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
               <div className="adv-item">
                 <label>子时换日</label>
                 <div className="seg">
-                  <button className={input.zishiSect === 1 ? 'on' : ''} onClick={() => setInput({ zishiSect: 1 })}>
+                  <button aria-pressed={input.zishiSect === 1} className={input.zishiSect === 1 ? 'on' : ''} onClick={() => setInput({ zishiSect: 1 })}>
                     23:00 换日
                   </button>
-                  <button className={input.zishiSect === 2 ? 'on' : ''} onClick={() => setInput({ zishiSect: 2 })}>
+                  <button aria-pressed={input.zishiSect === 2} className={input.zishiSect === 2 ? 'on' : ''} onClick={() => setInput({ zishiSect: 2 })}>
                     00:00 换日
                   </button>
                 </div>
@@ -343,8 +345,8 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
               <div className="adv-item">
                 <label>所在时区</label>
                 <div className="field" style={{ alignSelf: 'flex-start' }}>
-                  <select value={input.utcOffset} onChange={(e) => setInput({ utcOffset: Number(e.target.value) })}>
-                    {[5.5, 6, 7, 8, 9].map((o) => (
+                  <select aria-label="所在时区" value={input.utcOffset} onChange={(e) => setInput({ utcOffset: Number(e.target.value) })}>
+                    {[...new Set([5.5, 6, 7, 8, 9, input.utcOffset])].sort((a, b) => a - b).map((o) => (
                       <option key={o} value={o}>
                         UTC{o >= 0 ? '+' : ''}
                         {o}
@@ -360,7 +362,7 @@ export default function ChartForm({ input, setInput, onSubmit }: Props) {
       </div>
 
       <div className="submit-row">
-        <button className="btn-primary" onClick={onSubmit}>
+        <button className="btn-primary" disabled={cityPending} onClick={onSubmit}>
           开始排盘
           <span className="arrow">→</span>
         </button>

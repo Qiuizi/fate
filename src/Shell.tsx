@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import App from './App';
+import ErrorBoundary from './components/ErrorBoundary';
+import { forgetChart } from './lib/chartUrl';
 import Portal from './Portal';
 import BrandMark from './components/BrandMark';
 
+const App = lazy(() => import('./App'));
 const YijingApp = lazy(() => import('./yijing/App').then((m) => ({ default: m.YijingApp })));
 
 export type ModuleKey = 'home' | 'bazi' | 'ziwei' | 'yijing';
@@ -23,15 +25,15 @@ function initialModule(): ModuleKey {
 
 export default function Shell() {
   const [module, setModule] = useState<ModuleKey>(initialModule);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [visited, setVisited] = useState<Record<ModuleKey, boolean>>({
     home: true,
-    bazi: true,
-    ziwei: false,
-    yijing: false,
+    bazi: module === 'bazi',
+    ziwei: module === 'ziwei',
+    yijing: module === 'yijing',
   });
 
   useEffect(() => {
-    setVisited((prev) => (prev[module] ? prev : { ...prev, [module]: true }));
     document.title =
       module === 'bazi' ? '八字 · 排盘 ATELIER'
       : module === 'ziwei' ? '紫微 · 斗数排盘 ATELIER'
@@ -40,23 +42,26 @@ export default function Shell() {
   }, [module]);
 
   function go(next: ModuleKey) {
+    setHistoryOpen(false);
+    setVisited((prev) => (prev[next] ? prev : { ...prev, [next]: true }));
     setModule(next);
     const url = new URL(window.location.href);
+    if (next !== 'bazi') forgetChart(url);
     if (next === 'home') url.searchParams.delete('mod');
     else url.searchParams.set('mod', next);
     window.history.replaceState({}, '', url.toString());
-    if (next !== 'ziwei') window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   return (
     <div className="uni-app">
       <header className="uni-header">
         <div className="uni-header-inner">
-          <button className="uni-brand" type="button" onClick={() => go('home')}>
+          <button aria-label="命理 · 返回首页" className="uni-brand" type="button" onClick={() => go('home')}>
             <BrandMark size={38} />
             <span className="brand-word">
               <b>命理</b>
-              <span>ATELIER · 八字 · 紫微 · 易经</span>
+              <span>ATELIER</span>
             </span>
           </button>
 
@@ -64,6 +69,7 @@ export default function Shell() {
             {MODULES.map((item) => (
               <button
                 key={item.id}
+                aria-current={module === item.id ? 'page' : undefined}
                 type="button"
                 className={`uni-tab${module === item.id ? ' on' : ''}`}
                 onClick={() => go(item.id)}
@@ -78,16 +84,11 @@ export default function Shell() {
               <button
                 className="btn-ghost uni-history"
                 type="button"
-                onClick={() => window.dispatchEvent(new Event('atelier:open-bazi-history'))}
+                onClick={() => setHistoryOpen(true)}
               >
                 历史
               </button>
             )}
-            <div className="topbar-note uni-note">
-              <b>四柱 · 紫微 · 周易</b>
-              <br />
-              三套体系 · 一个工坊
-            </div>
           </div>
         </div>
       </header>
@@ -101,17 +102,25 @@ export default function Shell() {
           />
         </section>
 
-        <section className="uni-view" hidden={module !== 'bazi'}>
-          <App embedded />
-        </section>
+        {visited.bazi && (
+          <section className="uni-view" hidden={module !== 'bazi'}>
+            <ErrorBoundary>
+              <Suspense fallback={<div role="status" className="uni-loading">载入八字…</div>}>
+                <App historyOpen={historyOpen} onHistoryClose={() => setHistoryOpen(false)} />
+              </Suspense>
+            </ErrorBoundary>
+          </section>
+        )}
 
         {visited.yijing && (
           <section className="uni-view" hidden={module !== 'yijing'}>
-            <Suspense fallback={<div className="uni-loading">载入易经…</div>}>
-              <div className="yijing-module">
-                <YijingApp embedded />
-              </div>
-            </Suspense>
+            <ErrorBoundary>
+              <Suspense fallback={<div role="status" className="uni-loading">载入易经…</div>}>
+                <div className="yijing-module">
+                  <YijingApp embedded />
+                </div>
+              </Suspense>
+            </ErrorBoundary>
           </section>
         )}
 

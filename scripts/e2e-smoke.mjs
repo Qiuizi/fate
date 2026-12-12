@@ -104,10 +104,17 @@ async function waitForPdf(namePrefix, timeoutMs = 60000) {
   return null;
 }
 
-const b = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--disable-gpu'] });
+const b = await puppeteer.launch({ executablePath: CHROME, headless: true });
 const errs = [];
-await b.defaultBrowserContext().overridePermissions(new URL(BASE).origin, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
 const p = await b.newPage();
+// Keep clipboard integration tests private; never replace the user's system clipboard.
+await p.evaluateOnNewDocument(() => {
+  let text = '';
+  Object.defineProperty(navigator, 'clipboard', { value: {
+    writeText: async value => { text = String(value); },
+    readText: async () => text,
+  } });
+});
 const cdp = await p.createCDPSession();
 await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
 p.on('pageerror', (e) => errs.push('PAGE:' + e.message));
@@ -262,7 +269,7 @@ try {
 
   // 历史
   await p.evaluate(() => document.querySelector('.uni-history').click());
-  await new Promise((r) => setTimeout(r, 250));
+  await p.waitForSelector('.hm-overlay[open] .hm-panel', { visible: true, timeout: 3000 });
   const hm = await p.evaluate(() => ({ panel: !!document.querySelector('.hm-panel'), tools: document.querySelectorAll('.hm-tool').length }));
   expect('历史面板+备份工具', hm.panel && hm.tools === 3, `tools ${hm.tools}`);
   await p.evaluate(() => document.querySelector('.hm-close').click());

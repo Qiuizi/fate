@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalRecords } from '../hooks/useLocalRecords';
+import { decodeReadings, type SavedReading } from './history';
 import './styles.css';
 import {
   QUESTION_CATEGORIES,
@@ -26,16 +28,6 @@ import {
 
 const HISTORY_KEY = 'yijing-local-readings';
 
-interface SavedReading {
-  question: string;
-  lines: number[];
-  coins: CastLine[] | null;
-  clock: string;
-  day: string;
-  month: string;
-  at: string;
-}
-
 type Tab = 'cast' | 'atlas';
 
 interface Reading {
@@ -45,6 +37,7 @@ interface Reading {
   reading: TraditionalReading;
   chart: NajiaChart;
   at: string;
+  calendar: { manual: boolean; day: string; month: string };
 }
 
 function nowLocalValue(): string {
@@ -107,21 +100,28 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
   const [picked, setPicked] = useState(1);
   const [category, setCategory] = useState('');
   const [candidate, setCandidate] = useState('');
-  const [history, setHistory] = useState<SavedReading[]>([]);
-
+  const history = useLocalRecords(HISTORY_KEY, decodeReadings);
+  const [lookup, setLookup] = useState('');
+  const query = lookup.trim();
+  const visibleHexagrams = useMemo(() => query
+    ? HEXAGRAMS.filter(h => h.title.includes(query) || h.name.includes(query) || String(h.wenwang_order) === query)
+    : HEXAGRAMS, [query]);
+  const changed = result && (question.trim() !== result.question || (mode === 'coins') !== !!result.coins
+    || clock !== result.at || (mode === 'manual' && manual.some((n, i) => result.calc.lines[i] !== n))
+    || handCalendar !== result.calendar.manual
+    || (handCalendar && (dayGanzhi !== result.calendar.day || monthBranch !== result.calendar.month)));
+  const resultPanel = useRef<HTMLElement>(null);
+  const recent = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      const parsed = raw ? JSON.parse(raw) as SavedReading[] : [];
-      if (Array.isArray(parsed)) setHistory(parsed.slice(0, 20));
-    } catch {
-      setHistory([]);
-    }
-  }, []);
+    if (!result) return;
+    if (recent.current) recent.current.open = false;
+    resultPanel.current?.focus({ preventScroll: true });
+    resultPanel.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [result]);
 
   const analysis = useMemo(() => (result ? analyzeNajia(result.chart, category, candidate) : null), [result, category, candidate]);
-  const guide = GUIDES.get(picked);
-  const pickedHex = useMemo(() => HEXAGRAMS.find((item) => item.wenwang_order === picked) ?? HEXAGRAMS[0]!, [picked]);
+  const pickedHex = visibleHexagrams.find(item => item.wenwang_order === picked) ?? visibleHexagrams[0];
+  const guide = pickedHex ? GUIDES.get(pickedHex.wenwang_order) : undefined;
 
   function resolveCalendar(): { dayGanzhi: string; monthBranch: string } {
     if (handCalendar) return { dayGanzhi, monthBranch };
@@ -147,6 +147,7 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
         reading: chooseTraditionalReading(calc),
         chart,
         at: clock,
+        calendar: { manual: handCalendar, day: chart.dayGanzhi, month: chart.monthBranch },
       };
       const saved: SavedReading = {
         question: next.question,
@@ -156,13 +157,13 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
         day: chart.dayGanzhi,
         month: chart.monthBranch,
         at: new Date().toISOString(),
+        manualCalendar: handCalendar,
       };
-      const nextHistory = [saved, ...history].slice(0, 20);
-      setHistory(nextHistory);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
+      history.commit([saved, ...history.items].slice(0, 20));
       setCandidate('');
       setResult(next);
       setError('');
+      setLookup('');
       setPicked(calc.base.wenwang_order);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -172,11 +173,15 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
   function openSaved(item: SavedReading) {
     try {
       const calc = calculateHexagram(item.lines);
-      const chart = buildNajiaChart(calc, item.day, item.month, true);
+      // Legacy entries only stored the chosen day/month. Keep their manual interpretation.
+      const manualCalendar = item.manualCalendar ?? true;
+      const chart = buildNajiaChart(calc, item.day, item.month, manualCalendar);
       setQuestion(item.question);
       setManual(item.lines);
       setClock(item.clock);
-      setHandCalendar(true);
+      setMode(item.coins ? 'coins' : 'manual');
+      setHandCalendar(manualCalendar);
+      setCategory('');
       setDayGanzhi(item.day);
       setMonthBranch(item.month);
       setCandidate('');
@@ -187,7 +192,9 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
         reading: chooseTraditionalReading(calc),
         chart,
         at: item.clock,
+        calendar: { manual: manualCalendar, day: item.day, month: item.month },
       });
+      setLookup('');
       setPicked(calc.base.wenwang_order);
       setError('');
       setTab('cast');
@@ -201,22 +208,17 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
       {!embedded && (
         <a className="back yj-back" href="../">← 返回</a>
       )}
-      <section className="yj-hero">
-        <span className="yj-eyebrow">I CHING · 周易</span>
-        <h1 className="yj-hero-title">
-          <span className="cn">易经</span>
-          <span className="thin">六爻</span>
-        </h1>
-        <p className="yj-hero-sub">铜钱起卦 · 卦爻辞 · 启蒙取辞 · 六爻纳甲</p>
-      </section>
-      <div className="tabs">
-        <button className={tab === 'cast' ? 'on' : undefined} onClick={() => setTab('cast')} type="button">起卦</button>
-        <button className={tab === 'atlas' ? 'on' : undefined} onClick={() => setTab('atlas')} type="button">六十四卦</button>
+      <div className="workspace-title">
+        <h1>易经六爻</h1>
+        <div className="tabs">
+          <button aria-pressed={tab === 'cast'} className={tab === 'cast' ? 'on' : undefined} onClick={() => setTab('cast')} type="button">起卦</button>
+          <button aria-pressed={tab === 'atlas'} className={tab === 'atlas' ? 'on' : undefined} onClick={() => setTab('atlas')} type="button">六十四卦</button>
+        </div>
       </div>
 
       {tab === 'cast' && (
         <>
-          <section className="card">
+          <section className="card cast-form">
             <div className="row">
               <label className="field grow">
                 所占之事
@@ -225,12 +227,12 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
             </div>
             <div className="row" style={{ marginTop: 12 }}>
               <div className="seg">
-                <button className={mode === 'coins' ? 'on' : undefined} type="button" onClick={() => setMode('coins')}>铜钱</button>
-                <button className={mode === 'manual' ? 'on' : undefined} type="button" onClick={() => setMode('manual')}>手动</button>
+                <button aria-pressed={mode === 'coins'} className={mode === 'coins' ? 'on' : undefined} type="button" onClick={() => setMode('coins')}>铜钱</button>
+                <button aria-pressed={mode === 'manual'} className={mode === 'manual' ? 'on' : undefined} type="button" onClick={() => setMode('manual')}>手动</button>
               </div>
               <label className="field">
                 起卦时间
-                <input type="datetime-local" value={clock} onChange={(event) => setClock(event.target.value)} />
+                <input type="datetime-local" min="1800-01-01T00:00" max="2100-12-31T23:59" value={clock} onChange={(event) => setClock(event.target.value)} />
               </label>
               <button className="go cast-go btn-primary" type="button" onClick={cast}>{mode === 'coins' ? '摇卦' : '成卦'}<span className="arrow">→</span></button>
             </div>
@@ -261,17 +263,17 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
               {handCalendar && (
                 <>
                   {' '}
-                  <select value={dayGanzhi} onChange={(event) => setDayGanzhi(event.target.value)}>
+                  <select aria-label="日柱" value={dayGanzhi} onChange={(event) => setDayGanzhi(event.target.value)}>
                     {SEXAGENARY.map((item) => <option key={item}>{item}</option>)}
                   </select>
                   {' '}
-                  <select value={monthBranch} onChange={(event) => setMonthBranch(event.target.value)}>
+                  <select aria-label="月建" value={monthBranch} onChange={(event) => setMonthBranch(event.target.value)}>
                     {EARTHLY_BRANCHES.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </>
               )}
             </p>
-            {error && <p className="err">{error}</p>}
+            {error && <p role="alert" className="err">{error}</p>}
             <p className="note">
               <label className="field">
                 占问类别（只用神对照，不自动取一爻）
@@ -281,27 +283,29 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
                 </select>
               </label>
             </p>
-            <p className="note">铜钱：背面为 2、字面为 3，三枚相加。6、9 为动爻。取辞用《易学启蒙通释》考变占；纳甲与用神、冲合用《增删卜易》。卦爻辞是维基文库《周易》经文，CC BY-SA 4.0。本机记录只存在这台浏览器，不是桌面版的历史库。</p>
+            <details className="yj-about"><summary>起卦方法与经文来源</summary><p className="note">铜钱：背面为 2、字面为 3，三枚相加。6、9 为动爻。取辞用《易学启蒙通释》考变占；纳甲与用神、冲合用《增删卜易》。卦爻辞是维基文库《周易》经文，CC BY-SA 4.0。</p></details>
           </section>
 
-          {history.length > 0 && (
-            <section className="card">
-              <h2 className="hex-name">本机记录</h2>
+          {history.items.length > 0 && (
+            <details className="yj-recent" ref={recent}>
+              <summary>本机记录 · {history.items.length}</summary>
               <div className="lines">
-                {history.map((item) => (
-                  <article key={item.at}>
+                {history.items.map((item, index) => (
+                  <article key={item.at + index}>
                     <button className="ghost" type="button" onClick={() => openSaved(item)}>
                       {item.question || '未写所占'} · {item.day}日 {item.month}月 · {item.lines.join('')}
                     </button>
                   </article>
                 ))}
               </div>
-            </section>
+            </details>
           )}
-
+          {history.warning && <p role="status" className="record-warning">{history.warning}</p>}
           {result && (
             <>
-              <section className="card">
+              {changed && <p className="record-warning" role="status">输入已更改。以下仍为上一次卦象，请重新起卦后再核对。</p>}
+              <section className="card yj-result" tabIndex={-1} aria-label="本次卦象" ref={resultPanel}>
+                <p className="sub">{result.coins ? '铜钱起卦' : '手动成卦'} · {result.at.replace('T', ' ') || '手动日柱、月建'}</p>
                 {result.question && <p className="sub">问 · {result.question}</p>}
                 <div className="pair">
                   <div>
@@ -408,16 +412,19 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
       {tab === 'atlas' && (
         <>
           <section className="card">
+            <input className="hm-search" type="search" aria-label="查找卦象" value={lookup} placeholder="输入卦名或卦序，例如：乾、64"
+              onChange={e => setLookup(e.target.value)} />
+            {!visibleHexagrams.length && <p role="status">没有匹配的卦象。</p>}
             <div className="atlas">
-              {HEXAGRAMS.map((item) => (
-                <button className={item.wenwang_order === picked ? 'on' : undefined} key={item.wenwang_order} type="button" onClick={() => setPicked(item.wenwang_order)}>
+              {visibleHexagrams.map((item) => (
+                <button className={item.wenwang_order === pickedHex?.wenwang_order ? 'on' : undefined} key={item.wenwang_order} type="button" aria-pressed={item.wenwang_order === pickedHex?.wenwang_order} onClick={() => setPicked(item.wenwang_order)}>
                   {item.name}
                   <small>{item.wenwang_order}</small>
                 </button>
               ))}
             </div>
           </section>
-          <section className="card">
+          {pickedHex && <section className="card atlas-detail">
             <h2 className="hex-name">{pickedHex.title}</h2>
             <p className="sub">{pickedHex.upper_trigram.name}上 {pickedHex.lower_trigram.name}下 · {guide?.one_liner ?? ''}</p>
             <p>{pickedHex.judgment}</p>
@@ -435,7 +442,7 @@ export function YijingApp({ embedded = false }: { embedded?: boolean }) {
               经文 <a href={pickedHex.source_url} target="_blank" rel="noopener noreferrer">维基文库修订 {pickedHex.source_revision_id}</a>
               {guide?.references.map((ref) => <span key={ref.url}> · <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.title}</a></span>)}
             </p>
-          </section>
+          </section>}
         </>
       )}
     </div>

@@ -8,7 +8,7 @@ const expect = (name, cond, extra = '') => {
   if (!cond) failed += 1;
 };
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--disable-gpu'] });
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('PAGE: ' + e.message));

@@ -5870,52 +5870,6 @@ select, input {
   background: rgba(176, 124, 44, 0.07) !important;
 }
 
-/* =========================================================================
-   PORTAL — 合并首页（八字 / 紫微 / 易经）
-   ========================================================================= */
-.portal-hero { padding-bottom: clamp(10px, 2vw, 20px); }
-.portal-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  max-width: 1000px;
-  margin: 0 auto clamp(56px, 8vw, 100px);
-  padding-top: 10px;
-}
-.portal-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  text-align: left;
-  padding: 30px 26px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-1);
-  transition: transform 0.45s var(--ease), box-shadow 0.45s var(--ease);
-  cursor: pointer;
-}
-.portal-card:hover { transform: translateY(-5px); box-shadow: 0 22px 55px -28px rgba(20, 21, 26, 0.35); }
-.portal-glyph {
-  width: 52px; height: 52px;
-  display: grid; place-items: center;
-  border-radius: 15px;
-  font-family: var(--serif);
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--gold);
-  background: rgba(176, 124, 44, 0.09);
-  margin-bottom: 6px;
-}
-.portal-kicker { font-family: var(--display); font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted-2); }
-.portal-title { font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink); }
-.portal-desc { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
-.portal-go { margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--gold); }
-.portal-card.disabled { opacity: 0.55; cursor: default; }
-.portal-card.disabled:hover { transform: none; box-shadow: var(--shadow-1); }
-@media (max-width: 900px) { .portal-grid { grid-template-columns: 1fr; max-width: 520px; } }
-
 /* 返回合并首页（悬浮，不改动原 App 布局） */
 .portal-back {
   position: fixed;

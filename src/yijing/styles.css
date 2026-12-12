@@ -79,63 +79,6 @@ body:has(.yijing-module) {
 }
 .yijing-module .yj-back:hover { background: var(--tone-2); color: var(--ink); }
 
-/* ---------- Hero（与八字同构） ---------- */
-.yijing-module .yj-hero {
-  padding: clamp(56px, 8vw, 104px) 0 clamp(36px, 4.5vw, 56px);
-  text-align: center;
-}
-.yijing-module .yj-eyebrow {
-  display: flex;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  align-items: center;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: var(--gold-wash);
-  color: var(--gold);
-  font-family: var(--display);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-}
-.yijing-module .yj-hero-title {
-  margin: 28px 0 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.08em;
-  max-width: 100%;
-  white-space: nowrap;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(46px, 9vw, 120px);
-  line-height: 0.94;
-  letter-spacing: 0.1em;
-  color: var(--ink);
-}
-.yijing-module .yj-hero-title .cn {
-  background: linear-gradient(140deg, #14151a 8%, #4a3a22 52%, #b07c2c 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-.yijing-module .yj-hero-title .thin {
-  font-weight: 500;
-  color: #b9b7ae;
-  -webkit-text-fill-color: #b9b7ae;
-}
-.yijing-module .yj-hero-sub {
-  max-width: 560px;
-  margin: 26px auto 0;
-  color: var(--muted);
-  font-size: clamp(13.5px, 1.35vw, 15px);
-  line-height: 1.95;
-  letter-spacing: 0.03em;
-  font-weight: 300;
-}
-
 /* ---------- 分段 / 按钮 ---------- */
 .yijing-module .tabs,
 .yijing-module .seg {
@@ -405,4 +348,19 @@ body:has(.yijing-module) {
   .yijing-module .manual { grid-template-columns: repeat(3, 1fr); }
   .yijing-module .hex-name { font-size: 20px; }
   .yijing-module .row > .go { flex: 1 1 auto; }
+}
+
+.yijing-module .workspace-title .tabs { margin: 0; background: var(--tone-2) !important; }
+.yijing-module .shell.embedded { max-width: 1040px; }
+.yijing-module .yj-about, .yijing-module .yj-recent { color: #555650; font-size: 14px; }
+.yijing-module summary { cursor: pointer; padding: 8px 0; }
+.yijing-module .yj-recent { margin: 12px 0; }
+.yijing-module .yj-recent article, .yijing-module .yj-recent button, .yijing-module .yj-result p { overflow-wrap: anywhere; max-width: 100%; }
+.yijing-module .yj-result { scroll-margin-top: calc(var(--uni-header) + 20px); }
+.yijing-module .yj-result:focus { outline: none !important; }
+.yijing-module .cast-form .field { padding: 0; background: transparent !important; box-shadow: none !important; }
+.yijing-module .cast-form .field :is(select, input, textarea) { background: var(--tone) !important; }
+@media(max-width: 640px) {
+  .yijing-module .workspace-title .tabs button { padding: 7px 12px !important; }
+  .yijing-module .workspace-title { flex-wrap: wrap; }
 }

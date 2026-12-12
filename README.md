@@ -17,9 +17,9 @@
 [![Vite](https://img.shields.io/badge/Vite-8-cf9f63?style=flat-square&logo=vite&logoColor=white)](https://vite.dev)
 [![Electron](https://img.shields.io/badge/Electron-45-e8705a?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
 
-[介绍页](https://qiuizi.github.io/fate/) · [在线体验](https://qiuizi.github.io/fate/app/) · [更新日志](./CHANGELOG.md)
+[介绍页](https://qiuizi.github.io/fate/) · [在线体验](https://qiuizi.github.io/fate/app/) · [下载 Windows 便携版](https://github.com/Qiuizi/fate/releases/download/v1.1.0/Fate-Atelier-1.1.0-Windows-x64.exe) · [更新日志](./CHANGELOG.md)
 
-<img src="docs/assets/01-portal-d.png" alt="首页" width="860" />
+<img src="docs/assets/atelier-1.1.0-home.png" alt="首页" width="860" />
 
 </div>
 
@@ -148,6 +148,8 @@ npm run dev          # http://127.0.0.1:5173
 
 ### 首次使用与本机记录
 
+[**浏览器直接打开**](https://qiuizi.github.io/fate/app/)，或[**下载 Windows x64 便携版**](https://github.com/Qiuizi/fate/releases/download/v1.1.0/Fate-Atelier-1.1.0-Windows-x64.exe)。便携版双击即可运行，不用安装，不需要 API 密钥；程序未签名，建议从[官方 Release](https://github.com/Qiuizi/fate/releases/tag/v1.1.0)下载并对照同页 SHA-256。
+
 1. 选择「八字排盘 → 查看示例」，无需填写个人信息。示例和基于示例的合盘不写入历史。返回编辑后仍是原来的输入。
 2. 输入生辰后再排盘。打开真太阳时，输入地区并从候选中确认区县（↑/↓ 选择，回车确认，Esc 恢复原地点）。切换模块时保留当前页面，未提交的八字输入不写入存储。
 3. 「历史」可搜索、命名、分组、导出和合并 JSON。合并只新增不重复的记录，本机命名优先；损坏、超过 1 MiB 或合并后超过 40 条的备份不会覆盖本机记录。删除和清空需再次确认。
@@ -156,7 +158,7 @@ npm run dev          # http://127.0.0.1:5173
 
 ### Windows 桌面
 
-桌面版（Windows，Electron 壳内嵌同一份 `dist`；目前没有发布 Releases 安装包，需要本地自行打包）：
+从源码运行或打包桌面版（Windows，Electron 壳内嵌同一份构建页面）：
 
 ```bash
 npm run desktop        # 构建后在桌面窗口启动
@@ -192,7 +194,7 @@ npm run desktop:build  # 生成 release/ 下的便携版和安装版 exe
 | `npm run fonts:build` | 重新生成自托管字体子集（需 Python 与 fonttools、brotli） |
 | `npm run desktop` / `desktop:build` | 桌面版运行 / 打包 |
 
-端到端测试用本机 Chrome（`puppeteer-core`），路径可用 `CHROME_PATH` 覆盖。CI（`.github/workflows/ci.yml`）在每次推送时跑类型检查、`test:calc`、`test:ai`、`test:crosscheck`、易经引擎自检与构建。
+端到端测试用本机 Chrome（`puppeteer-core`），路径可用 `CHROME_PATH` 覆盖。CI（`.github/workflows/ci.yml`）在每次推送时跑类型检查、`test:calc`、`test:ai`、`test:crosscheck`、本机记录回归、易经引擎自检与构建。
 
 ## 目录结构
 

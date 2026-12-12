@@ -1,13 +1,13 @@
-import{n as e}from"./rolldown-runtime-WkwZ5CU-.js";import{t}from"./html2canvas-DOSCTA7E.js";import{_ as n,v as r}from"./index-CARJf_HH.js";var i=e(t(),1),a=e=>e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`);async function o(e,t=`八字命盘.png`){let o=Object.values(e.weighted).reduce((e,t)=>e+t,0)||1,s=n.map(t=>{let n=e.weighted[t],i=Math.round(n/o*100),a=r[t].color;return`<div style="display:flex;align-items:center;gap:8px;margin:6px 0;">
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{t}from"./html2canvas-DtUBZbwz.js";import{n,t as r}from"./elements-_I4s8FA7.js";var i=e(t(),1),a=e=>e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`);async function o(e,t=`八字命盘.png`){let o=Object.values(e.weighted).reduce((e,t)=>e+t,0)||1,s=r.map(t=>{let r=e.weighted[t],i=Math.round(r/o*100),a=n[t].color;return`<div style="display:flex;align-items:center;gap:8px;margin:6px 0;">
       <span style="width:16px;color:${a};font-family:'Noto Serif SC',serif;font-size:14px;">${t}</span>
       <span style="flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;">
         <span style="display:block;height:100%;width:${i}%;background:${a};border-radius:6px;"></span>
       </span>
-      <span style="width:58px;text-align:right;color:#a8a293;font-size:12px;font-family:'Cormorant Garamond',serif;">${n.toFixed(1)}·${i}%</span>
+      <span style="width:58px;text-align:right;color:#a8a293;font-size:12px;font-family:'Cormorant Garamond',serif;">${r.toFixed(1)}·${i}%</span>
     </div>`}).join(``),c=e.pillars.map((e,t)=>`<div style="flex:1;text-align:center;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 4px;">
         <div style="font-size:12px;color:#8a877e;letter-spacing:.16em;margin-bottom:4px;">${[`年`,`月`,`日`,`时`][t]}柱</div>
         <div style="font-family:'Noto Serif SC',serif;font-size:26px;font-weight:700;line-height:1.1;">
-          <span style="color:${r[e.ganEl].color}">${e.gan}</span><span style="color:${r[e.zhiEl].color}">${e.zhi}</span>
+          <span style="color:${n[e.ganEl].color}">${e.gan}</span><span style="color:${n[e.zhiEl].color}">${e.zhi}</span>
         </div>
         <div style="font-size:12px;color:#9d998f;margin-top:3px;">${a(e.shiShen)}</div>
         <div style="font-size:12px;color:#8a877e;margin-top:2px;">${e.hidden.map(e=>e.gan).join(` `)}</div>
@@ -17,7 +17,7 @@ import{n as e}from"./rolldown-runtime-WkwZ5CU-.js";import{t}from"./html2canvas-D
       <div style="font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:.3em;color:#c9a05a;">BAZI · ATELIER</div>
     </div>
     <div style="display:flex;align-items:flex-end;gap:16px;margin:26px 0 8px;">
-      <div style="font-family:'Noto Serif SC',serif;font-size:96px;font-weight:700;line-height:1;color:${r[e.dayMaster.element].color};">${e.dayMaster.gan}</div>
+      <div style="font-family:'Noto Serif SC',serif;font-size:96px;font-weight:700;line-height:1;color:${n[e.dayMaster.element].color};">${e.dayMaster.gan}</div>
       <div style="padding-bottom:10px;">
         <div style="font-size:15px;color:#d8d5ce;letter-spacing:.1em;">日主 · ${e.dayMaster.yinYang}${e.dayMaster.element}</div>
         <div style="font-size:12px;color:#9d998f;margin-top:4px;">生于 ${e.pillars[1].zhi}月 · 生肖 ${e.pillars[0].zhi}</div>
